@@ -10,7 +10,7 @@ Subagenți personali Claude Code, sincronizați între laptopuri.
 ## Setup pe un laptop nou
 
 ```bash
-git clone git@github.com:cristipana-prog/claude-agents.git ~/claude-agents
+git clone https://github.com/panaalexandrucristian/claude-agents.git ~/claude-agents
 mkdir -p ~/.claude/agents
 ln -sf ~/claude-agents/agents/android-kotlin-dev.md      ~/.claude/agents/android-kotlin-dev.md
 ln -sf ~/claude-agents/agents/android-kotlin-reviewer.md ~/.claude/agents/android-kotlin-reviewer.md
