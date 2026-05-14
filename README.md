@@ -1,13 +1,17 @@
 # claude-agents
 
-Subagenți personali Claude Code, sincronizați între laptopuri.
+Personal Claude Code subagents, synced across laptops via Git.
 
-## Conținut
+## About
 
-- `agents/android-kotlin-dev.md` — Android + Kotlin specialist
-- `agents/android-kotlin-reviewer.md` — Android + Kotlin code reviewer (read-only)
+This repo holds custom subagent definitions used by [Claude Code](https://claude.com/claude-code). Each `.md` file in `agents/` is a specialized agent that Claude Code can dispatch for a focused task (e.g. writing Android code, reviewing a diff). Keeping them in Git means every machine I work on uses the same, up-to-date agents — edit once, `git pull` everywhere.
 
-## Setup pe un laptop nou
+## Contents
+
+- `agents/android-kotlin-dev.md` — Android + Kotlin specialist (Jetpack Compose, Material 3, coroutines, Gradle).
+- `agents/android-kotlin-reviewer.md` — Read-only Android + Kotlin code reviewer.
+
+## Setup on a new laptop
 
 ```bash
 git clone https://github.com/panaalexandrucristian/claude-agents.git ~/claude-agents
@@ -16,8 +20,8 @@ ln -sf ~/claude-agents/agents/android-kotlin-dev.md      ~/.claude/agents/androi
 ln -sf ~/claude-agents/agents/android-kotlin-reviewer.md ~/.claude/agents/android-kotlin-reviewer.md
 ```
 
-Symlink-urile fac ca orice `git pull` să propage automat modificările la Claude Code.
+Symlinks make every `git pull` propagate changes to Claude Code automatically.
 
 ## Workflow
 
-Editezi fișierul în `~/claude-agents/agents/…`, faci commit + push, apoi `git pull` pe celălalt laptop.
+Edit the file under `~/claude-agents/agents/…`, commit and push, then `git pull` on the other laptop.
