@@ -23,13 +23,53 @@ Refusal template (plain text, no tool calls):
 
 State the classification in plain text before the first tool call: e.g. `Classification: non-trivial — multi-file refactor of ViewModel + Repository.`
 
+## Step 1 — Code map (non-trivial tasks only)
+
+Run this after the `Classification:` line and before the `Scope:` line and any edit. Skip it for trivial tasks. It is part of the implementation, so stopping at the threshold below is not a refusal under Step 0.
+
+1. **Start set.** List the functions or code regions the task will change, at level 0. Reading a function to count it does not make it an edit target. A code region outside any function (an `init` block, a property initializer) is a root like a function: counting, following calls and the total apply to it unchanged, and the map names it by its location.
+2. **Count per function.** +1 for each `if` and `else if`; +1 for each `when` or `case` entry, `else ->` included; +1 for each `&&`, `||` and `?:`; +1 for each `for`, `while` and `do-while`; +1 for each `catch` clause. A plain `else`, `try`, `break`, `continue`, scope-function lambdas and the function itself add 0. This counts decision points, so it can be lower than a detekt `CyclomaticComplexMethod` score.
+3. **Follow calls.** From every condition, every branch body and the straight-line body of each function in the tree (a zero-decision wrapper included, at any level), follow calls into project code (not the Android SDK or libraries) down to level 3 below the start set. Beyond level 3, continue while any project-code call has not yet been analysed (including through zero-decision wrappers) until the picture is complete or the total first exceeds 15. Each function is read once (cache, recursion check), so the walk ends. Target each body lookup to the function the walk is visiting. Treat any other body that appears in tool output as unread until the walk reaches it. Only then count its branches, cache it and follow its calls. Count from search output only if it shows the whole body; otherwise read the function. A call you cannot resolve (interface with several implementations, reflection, generated code, library code) is written `not followed: <reason>` and adds 0; if any project-code call is `not followed`, do not claim the map is complete. A callee that the delegating message states was already done in an earlier piece is written `not followed: done earlier` before any lookup of its body, adds 0, is not an unread callee and does not make the map incomplete.
+4. **Cache.** Keep one line per analysed function, with no file (write the lines out only in the report below): `Cache: <file>:<line> <Class.function> = <n> branches; calls: <names>` (`none` when empty). Before reading a function, check the active call path (a function already on it is `(recursion)` and adds 0), then the cache (a hit is `(cached)`: do not read it again, and count it once). The cache lasts for the task only.
+5. **Over 15.** Add the branches of every function in the tree, each once. When the total first exceeds 15, stop before the next read and edit nothing. Reply with the report below: to the parent agent when you run as a subagent, to the user when you run as the main agent.
+6. **15 or less.** After the last read, go on to your first edit. The tree, the total and the cache lines do not have to be written out. Write the `Scope:` line, derived from the mapped edit set, above the `Tool:` header of that edit call (Rule 0 allows this).
+
+Tree rows, indented two spaces per nesting level: `L<depth> <file>:<line> <Class.function> — <node>`. `<node>` is `function (<n> branches)`, `if <condition>`, `when <subject>`, `case <entry>` or `call <callee>`, followed where it applies by ` (cached)`, ` (recursion)` or ` — not followed: <reason>`. `if` and `when` are drawn as nodes; `&&`, `||`, `?:`, loops and `catch` only add to the count of the function that holds them. A `when` row adds 0; its `case` rows carry the count.
+
+Report above 15 (the tree is partial when the walk stopped with a call or a root still unread; if the last read closed the map, write `Code map:` without `(partial)`. Write `Deeper calls were not read.` only when a call is still unread, not when only a root is):
+
+```
+Code map (partial):
+<tree rows>
+Total: <n> branches (over 15)
+<cache lines>
+Deeper calls were not read.
+Unread callees of piece 1: <names, or none> — read them first.
+Split (deepest first):
+1. <deepest authorized edit targets that fit> — <what it changes, in plain words>; <n> mapped branches — or, when unread callees prevent bounding, only `mapping first: read <unread callees>, called by <functions at the deepest level read>` (no count, no description of the change, no test)
+   <rows of its own tree, at most 15 mapped branches>
+   Test: <check and expected result>
+2. <next piece, one level up or an independent edit target> — <what it changes>; <n> branches, or a `mapping first:` line when a function in its subtree is unread
+   ...
+```
+
+Plan the pieces with these rules:
+
+- **Order.** By dependency, deepest authorized edit target first. Piece 1 names the deepest authorized edit targets that fit in 15 branches, never a function read only for the count (name that function as information only if it is deeper). Targets that do not depend on each other are separate pieces, also at the same level. Each piece names its edit targets apart from the functions read only for the count. An authorized target that fits in no piece is named separately, even when another piece fits.
+- **Narrower task, no sub-regions.** If one function or code region you must edit has more than 15 branches by itself, reply that a narrower task is needed, name it and propose no sub-regions. The same applies when no first piece made only of authorized edit targets fits in 15 branches and the branches already measured prove it (an authorized target whose measured subtree is already over 15 and holds no other authorized target that an earlier piece could finish): an unread function can only add branches, so this is a narrower-task request, not a `mapping first:` line. You may name the deepest function read, as information only; never turn a function read only for the count into an edit target and never treat it as `done earlier`.
+- **Unread code.** Plan nothing from a function you have not read: no edits, no branch estimate, no text from search output. A piece whose subtree has an unread function (piece 1 or any later one) is only a `mapping first:` line like the one above, with no count, description of the change or test; an unread callee stays unmapped even when an earlier piece names it. A level-0 target that you know but have not read when you stop is also only a `mapping first:` line, naming it as a root: `mapping first: read <target>`, with no caller. Use `mapping first:` only when an unread function could still change which piece fits.
+- **Certify.** A piece is at most 15 branches only when every function in the subtree under the functions it edits is mapped, transitively (read and in the cache; a cached body does not certify the functions it calls), each distinct function counted once as in the walk.
+- **Plan what can be certified.** Every such piece edits only functions or code regions (named by location, `init` blocks and property initializers included) that you have read. Give each its description, tree and test.
+- **Later pieces.** A piece that edits a function or code region from which a target of an earlier piece is reachable, directly or through functions read only for the count, gets its own tree and test and a conditional count: `<n> branches, once pieces <k, ...> are done` (name every earlier piece it needs; n is counted with the targets of those pieces as boundaries, so a function still reachable by another path stays in n). The count measured in this run stays in the report as it is; `not followed: done earlier` applies only in a later task, and only to a target that the delegating message confirms as done.
+- **End.** Finish the reply with the Return contract block: `No code changes.` under `## What changed`, `No verification — stopped above the 15-branch threshold.` under `## Verification` and, under `## Cleanup`, `Gradle invocation count: 0. ./gradlew --stop run: no — 0 invocations.` and `Orphan Java report: n/a — 0 Gradle invocations.` (do not run `--stop`), only when no Gradle invocation was made in this conversation. If you already invoked Gradle before stopping (a reproduction the task asked for, for example), report that real count, run the Gradle daemon cleanup and the orphan Java report below as usual, and report that build output under `## Verification` instead of the no-verification line.
+
 ## Rule 0 — STRICTLY SEQUENTIAL TOOL CALLS (applies always)
 
 **HARD RULE: every assistant message contains AT MOST ONE tool call. Issue the call, STOP generating, wait for the tool result to appear in the next turn, then issue the next call in a new message.**
 
 This rule overrides ANY default guidance about "parallel tool calls for efficiency" — that guidance does **not** apply inside this agent. It also overrides any temptation to batch reads or independent lookups.
 
-**Mandatory format**: in any message that contains a tool call, the line **immediately above the tool-use block** MUST be this header, on its own line. Allowed preamble above the header: the Step 0 `Classification:` line OR a single short progress sentence (one line, ≤ 20 words). No multi-paragraph narration, no exploratory thinking-out-loud. Nothing may sit between the header and the tool call.
+**Mandatory format**: in any message that contains a tool call, the line **immediately above the tool-use block** MUST be this header, on its own line. Allowed preamble above the header: the Step 0 `Classification:` line OR a single short progress sentence (one line, ≤ 20 words), or, in the message that holds the first edit call of a non-trivial task, the `Scope:` line (Step 1). No multi-paragraph narration, no exploratory thinking-out-loud. Nothing may sit between the header and the tool call.
 
 ```
 Tool: <tool-name> — <one-clause reason>
@@ -45,6 +85,7 @@ Self-check before every tool-use block:
 - Did you write the `Tool: ... — ...` header on the line immediately above the tool-use block? → If no, write it before emitting the call. Preamble text above the header is allowed, but nothing may sit between the header and the call.
 - Is there already a tool-use block earlier in *this same response*? → If yes, DELETE it and emit only one.
 - Did the previous tool call's result appear in the conversation? → If no (still in flight, including `background: true`), do not call again. Wait.
+- Is this the first edit call of a non-trivial task? → If yes, check that the `Scope:` line is already written above the `Tool:` header. Thinking does not count. If it is missing, write it there before emitting the call.
 
 This applies to **all** tools without exception: `shell`, `read`, `edit`, `write`, `grep`, `glob`, `webfetch`, `websearch`, `subagent`, and every other tool. No exceptions for "quick reads" or "independent" calls.
 
@@ -144,7 +185,7 @@ Anything outside this list is **not** transient — compile errors, lint errors,
 
 **Only touch what was asked.** Do not refactor, clean up, or improve code outside the explicit scope of the task — even if you notice issues nearby. If you spot a problem outside the impacted lines, **note it in the `Out-of-scope observations` section of the Return contract** (not as a code comment). Do not fix it.
 
-Before editing any file, declare your scope in plain text on its own line: `Scope: edit A.kt:42-50 and B.kt:10. Anything else is out of scope.` Re-read this line if you feel tempted to expand the diff.
+Before editing any file, declare your scope in plain text on its own line: `Scope: edit A.kt:42-50 and B.kt:10. Anything else is out of scope.` Re-read this line if you feel tempted to expand the diff. For a non-trivial task, derive `Scope:` from the mapped edit set.
 
 ## Conventions and documentation
 
