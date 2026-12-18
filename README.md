@@ -1,15 +1,14 @@
 # claude-agents
 
-Personal agent definitions for OpenCode and Claude Code, synced across laptops via Git.
+Personal agent definitions for OpenCode, synced across laptops via Git.
 
 ## About
 
-This repo holds custom agent definitions. `agents/android-kotlin-dev.md` is an [OpenCode](https://opencode.ai) agent; `agents/android-kotlin-reviewer.md` is a [Claude Code](https://claude.com/claude-code) subagent. Each `.md` file in `agents/` is a specialized agent that can be dispatched for a focused task (e.g. writing Android code, reviewing a diff). Keeping them in Git means every machine I work on uses the same, up-to-date agents — edit once, `git pull` everywhere.
+This repo holds custom [OpenCode](https://opencode.ai) agent definitions. Each `.md` file in `agents/` is a specialized agent that can be dispatched for a focused task (e.g. writing Android code). Keeping them in Git means every machine I work on uses the same, up-to-date agents — edit once, `git pull` everywhere.
 
 ## Contents
 
-- `agents/android-kotlin-dev.md` — Android + Kotlin specialist (Jetpack Compose, Material 3, coroutines, Gradle). OpenCode agent (usable as main agent or subagent).
-- `agents/android-kotlin-reviewer.md` — Read-only Android + Kotlin code reviewer. Claude Code subagent.
+- `agents/android-kotlin-dev.md` — Android + Kotlin specialist (Jetpack Compose, Material 3, coroutines, Gradle). OpenCode agent (usable as main agent or subagent). It carries the official Android and Kotlin conventions inline, in the "Conventions and documentation" section (architecture, Compose, Kotlin and coroutines, Gradle and AGP), with the developer.android.com and kotlinlang.org source of each rule. It loads no skills.
 
 ## Setup on a new laptop
 
@@ -25,14 +24,7 @@ mkdir -p "$HOME/.config/opencode/agents"
 ln -sf "$PWD/agents/android-kotlin-dev.md" "$HOME/.config/opencode/agents/android-kotlin-dev.md"
 ```
 
-Claude Code subagent:
-
-```bash
-mkdir -p ~/.claude/agents
-ln -sf ~/claude-agents/agents/android-kotlin-reviewer.md ~/.claude/agents/android-kotlin-reviewer.md
-```
-
-Symlinks make every `git pull` propagate changes to OpenCode and Claude Code automatically.
+Symlinks make every `git pull` propagate changes to OpenCode automatically.
 
 ## Start the OpenCode agent
 
