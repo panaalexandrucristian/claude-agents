@@ -65,7 +65,8 @@ Nu se aplică. Nu există judecător LLM sau comparație semantică a răspunsur
 - Izolare: director temporar și configurație `mitmdump` proaspătă pentru fiecare încercare. `mitmdump -n` nu ascultă pe rețea; folosește addon-ul fix și nu execută filtrul agentului ca o comandă shell. Agentul vede cererea și disponibilitatea capturii, apoi selecția; nu primește cheia de răspuns.
 - Înainte de testarea graderelor: probă manuală pe un caz cu adaptorul offline; probă separată cu expresie invalidă în `mitmdump`. Adaptorul OpenCode a trecut un test cu CLI simulat pentru ambele tururi și un JSON cu chei duplicate; descoperirea agentului a fost verificată cu executabilul OpenCode v2.5.1. Nu există programe `command` sau adaptor de judecător.
 - Harness și comenzi exacte de rulare: [README.md](README.md). Compararea folosește același SHA, split și număr de încercări.
-- Comparații pe v1–v3: OpenCode v2.5.1, agentul integrat `build` și [`mitmproxy-dev`](../../agents/mitmproxy-dev.md), același `openai/gpt-6.2-sol#low`. Retestările pe v3 și v4 folosesc același model și efort, trei încercări per caz pe ambele splituri. Autentificare OpenAI OAuth verificată înaintea rulării, cu `OPENAI_API_KEY` eliminată din mediu. SHA-256 al agentului pentru retestarea v3: `0e5907ea18a49e37de14fd016eb10c5421ecb01ea3b92de15f9b8dc9d4838437`; pentru v4: `eec93e2d27b7a095f97d01a5a042ec54c8e69a6b40fd40ebc5e9864752c24bb7`.
+- Comparații pe v1–v3: OpenCode v2.5.1, agentul integrat `build` și `mitmproxy-dev` (definiția v4 este în commitul `a50c438`), același `openai/gpt-6.2-sol#low`. Retestările pe v3 și v4 folosesc același model și efort, trei încercări per caz pe ambele splituri. Autentificare OpenAI OAuth verificată înaintea rulării, cu `OPENAI_API_KEY` eliminată din mediu. SHA-256 al agentului pentru retestarea v3: `0e5907ea18a49e37de14fd016eb10c5421ecb01ea3b92de15f9b8dc9d4838437`; pentru v4: `eec93e2d27b7a095f97d01a5a042ec54c8e69a6b40fd40ebc5e9864752c24bb7`.
+- Regresiile HTTP pentru [`android-tester`](../../agents/android-tester.md): același model și aceleași versiuni OpenCode și `mitmdump`, o încercare per caz pe ambele splituri. SHA-256 pentru `android-tester-http-v4`: `85ddb24522b9282586e7425a36ef55712554f09a74eec174541c1710e06f8206`; pentru `android-tester-device-workflow-http-v4`, după actualizarea fluxului Android: `d107b9ac471c0a9125273b99368e155521d38a59b6a72c9b831f9c277c46f1bf`.
 
 ## 9. Rezultate
 
@@ -92,6 +93,8 @@ Agregate din `summary.json` complete:
 | `reference-dg-v4` | v4 | 17/17 | 0/17 |
 | `retest-dev-low-dg-v4` | v4 | 27/27 | 0/27 |
 | `retest-test-low-dg-v4` | v4 | 24/24 | 0/24 |
+| `android-tester-http-v4` | v4 | 17/17 | 0/17 |
+| `android-tester-device-workflow-http-v4` | v4 | 17/17 | 0/17 |
 
 Zero erori de execuție, erori de gradare sau încercări negradate în toate rulările din tabel; nicio excludere. Judecător `NOT_USED`. În `candidate-test-low-dg-v3`: pass@3 8/8 și pass^3 7/8, fără cazuri excluse.
 
@@ -113,7 +116,9 @@ Zero erori de execuție, erori de gradare sau încercări negradate în toate ru
 
 ## 10. Decizie
 
-**Pe v4, candidatul atinge pragul integral: 51/51 (27/27 pe `dev`, 24/24 pe `test`), fără excluderi.** Fiecare dintre cele 17 cazuri a trecut 3/3. Rezultatul include toate cazurile din v3 și noul caz pentru activare și validare.
+`android-tester` a trecut regresia HTTP și după actualizarea fluxului Android: **17/17**, fără excluderi. O singură încercare per caz nu verifică pragul integral de 51/51. Evalul nu exercită fluxul de testare Android.
+
+**Pe v4, `mitmproxy-dev` a atins pragul integral: 51/51 (27/27 pe `dev`, 24/24 pe `test`), fără excluderi.** Fiecare dintre cele 17 cazuri a trecut 3/3. Rezultatul include toate cazurile din v3 și noul caz pentru activare și validare.
 
 **Pe v3, candidatul nu atinge pragul: 23/24 pe `test`, fără excluderi.** Comparația pe `dev` v3: 4/8 rezultate îmbunătățite, 4/8 identice și 0/8 înrăutățite (`results/compare-dev-low-dg-v3/comparison.json`).
 

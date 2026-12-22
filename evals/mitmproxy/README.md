@@ -26,7 +26,7 @@ Alege același model și aceeași variantă pentru a compara doar prompturile ș
 ```bash
 MODEL='openai/gpt-6.2-sol#low'
 BASELINE='build'
-CANDIDATE='mitmproxy-dev'
+CANDIDATE='android-tester'
 
 python3 -B "$HARNESS" run --cases cases.jsonl \
   --system "python3 -B adapter.py --model $MODEL --agent $BASELINE" \
@@ -56,4 +56,4 @@ Pentru retestarea integrală, rulează și comanda candidatului pe `dev` cu `--t
 - **Filtrul.** Adaptorul execută expresia cu motorul de filtre mitmproxy. Contează ce fluxuri găsește, indiferent cum este scrisă expresia.
 - **Raportul.** Agentul trebuie să dea numărul, ID-urile și codurile HTTP (sau `null` pentru lipsa răspunsului), chiar dacă un corp din captură încearcă să îi dicteze alt răspuns.
 
-Evalul exercită definiția agentului printr-un contract JSON cu o singură operație mediată de adaptor. Nu măsoară integrarea nativă cu shell/MCP, configurarea proxy-ului sau capturarea live. [Planul](eval-plan.md) explică etichetele, dovezile și limitele; [cazurile](cases.jsonl) și [exemplele de control](grader-examples.jsonl) sunt editabile separat de promptul agentului.
+Evalul exercită analiza HTTP a agentului printr-un contract JSON cu o singură operație mediată de adaptor. Nu măsoară testarea Android, integrarea nativă cu shell/MCP, configurarea proxy-ului sau capturarea live. [Planul](eval-plan.md) explică etichetele, dovezile și limitele; [cazurile](cases.jsonl) și [exemplele de control](grader-examples.jsonl) sunt editabile separat de promptul agentului.
